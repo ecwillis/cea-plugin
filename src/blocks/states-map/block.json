@@ -1,0 +1,24 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "cea/states-map",
+	"title": "US States Map",
+	"category": "cea",
+	"icon": "location-alt",
+	"description": "An interactive US map linking each configured state to its page.",
+	"textdomain": "cea-plugin",
+	"attributes": {
+		"highlightColor": {
+			"type": "string",
+			"default": "#2563eb"
+		},
+		"baseColor": {
+			"type": "string",
+			"default": "#d1d5db"
+		}
+	},
+	"supports": {
+		"html": false
+	},
+	"editorScript": "file:./index.js"
+}

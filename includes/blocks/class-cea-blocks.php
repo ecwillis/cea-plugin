@@ -38,6 +38,7 @@ final class CEA_Blocks {
 	 */
 	public static function register_blocks() {
 		CEA_Block_Registry::register( new CEA_Form_Block() );
+		CEA_Block_Registry::register( new CEA_States_Map_Block() );
 		CEA_Block_Registry::init_gutenberg();
 	}
 

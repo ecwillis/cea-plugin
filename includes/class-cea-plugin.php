@@ -31,6 +31,7 @@ final class CEA_Plugin {
 			CEA_Forms_Admin::register_hooks();
 			CEA_SMTP_Settings_Page::register_hooks();
 			CEA_Mailchimp_Settings_Page::register_hooks();
+			CEA_State_Links_Settings_Page::register_hooks();
 			CEA_Form_Submissions_Admin::register_hooks();
 		}
 	}
@@ -43,6 +44,7 @@ final class CEA_Plugin {
 	public static function activate() {
 		CEA_SMTP_Settings::activate();
 		CEA_Mailchimp_Settings::activate();
+		CEA_State_Links_Settings::activate();
 		CEA_Form_Submission_Repository::install();
 		CEA_Form_Submission_Settings::activate();
 		CEA_Forms::register_post_type();

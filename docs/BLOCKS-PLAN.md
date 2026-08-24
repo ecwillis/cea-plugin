@@ -507,9 +507,12 @@ Extend the existing verification section in `README.md`:
 
 ## Open items for later (not blocking this plan)
 
-- If a second block type is requested, confirm whether it should also be
-  dynamic/server-rendered (recommended, keeps the one-render-core property)
-  or can be a static Gutenberg-only block with no Elementor equivalent.
+- ~~If a second block type is requested...~~ Answered: see
+  [STATES-MAP-PLAN.md](STATES-MAP-PLAN.md), the US States Map block —
+  dynamic/server-rendered with an Elementor widget, same as this doc
+  recommended, and confirms the registry/category/capability
+  infrastructure built in steps 3–5 here needed zero changes to support
+  it.
 - Elementor Pro adds a separate "Theme Builder" concept (headers/footers/
   archive templates) that is unrelated to widgets; nothing here assumes
   Pro. Flag if the intent was actually Theme Builder integration rather

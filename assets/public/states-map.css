@@ -1,0 +1,37 @@
+.cea-states-map {
+	max-width: 100%;
+}
+
+.cea-states-map svg {
+	display: block;
+	max-width: 100%;
+	height: auto;
+}
+
+/* fill is an inherited SVG presentation property, and every state shape in
+ * the template has had its own fill attribute stripped (see
+ * docs/STATES-MAP-PLAN.md, section 3), so setting fill here cascades down
+ * to every descendant <path>/<polygon>/<polyline> — including multi-part
+ * states grouped under one <g> — without a separate rule per shape tag. */
+.cea-states-map__state--active {
+	fill: var(--cea-map-highlight, #2563eb);
+}
+
+.cea-states-map__state--inactive {
+	fill: var(--cea-map-base, #d1d5db);
+}
+
+.cea-states-map__state--active:hover,
+.cea-states-map__state--active:focus-visible {
+	filter: brightness(0.85);
+}
+
+.cea-states-map__state--active:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 2px;
+}
+
+.cea-states-map__placeholder {
+	color: #6b7280;
+	font-style: italic;
+}

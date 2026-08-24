@@ -1,0 +1,10 @@
+#cea-state-links-table td {
+	vertical-align: middle;
+	padding: 8px 10px;
+}
+
+#cea-state-links-table select,
+#cea-state-links-table input[type="url"],
+#cea-state-links-table input[type="text"] {
+	width: 100%;
+}

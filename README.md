@@ -1,6 +1,6 @@
 # CEA Plugin
 
-CEA Plugin provides provider-neutral SMTP delivery, a schema-driven WordPress form builder, private response storage, and Gutenberg/Elementor blocks for embedding forms in a theme.
+CEA Plugin provides provider-neutral SMTP delivery, a schema-driven WordPress form builder, private response storage, and Gutenberg/Elementor blocks for embedding forms and an interactive US states map in a theme.
 
 ## Requirements
 
@@ -189,6 +189,12 @@ During development, `npm run start` rebuilds on file changes, and `npm run lint:
 
 The automated tests below cover registration, capability boundaries, and rendered output for both editors. Before shipping a change to the block or widget, also check it visually: insert **CEA Form** as an Administrator and as an Editor-role user in both Gutenberg and Elementor (if installed), confirm the sidebar/panel picker only lists published forms, and confirm the front-end page matches what the editor previewed.
 
+### US States Map block
+
+Add links for any state under **CEA > State Links** (`manage_options`) — pick a state, enter its page's URL, and an optional label. Then insert **US States Map** from the Gutenberg inserter or Elementor's **CEA Plugin** category. Every configured state renders as a real, crawlable `<a href>` in the block's highlight color; every other state renders in the base color with no link. Both colors are adjustable per block/widget placement; which states have links is global, set once on the State Links screen and shared by every map on the site.
+
+No JavaScript ships with this block — click-through, hover, and keyboard access are native browser behavior on real anchor elements, which is what "static, minimal JS" concretely means here: a search engine or a JS-disabled visitor sees the same links a JS-enabled visitor does. See [docs/STATES-MAP-PLAN.md](docs/STATES-MAP-PLAN.md) for the design, including the exact public-domain SVG source used and why Washington DC is excluded from the map.
+
 ## Verification
 
 Run PHP syntax checks:
@@ -230,7 +236,25 @@ Run the theme blocks integration tests. Test forms and test users are permanentl
 wp eval-file wp-content/plugins/cea-plugin/tests/blocks-integration.php --path=/path/to/wordpress
 ```
 
+Run the non-mutating US states map smoke tests:
+
+```bash
+wp eval-file wp-content/plugins/cea-plugin/tests/states-map-smoke.php --path=/path/to/wordpress
+```
+
+Run the US states map integration tests. The state-links option is restored to its original value (or deleted, if it didn't exist) in a cleanup block:
+
+```bash
+wp eval-file wp-content/plugins/cea-plugin/tests/states-map-integration.php --path=/path/to/wordpress
+```
+
 ## Changelog
+
+### 0.7.0
+
+- Added the **US States Map** Gutenberg block and Elementor widget: every configured state renders as a real, crawlable link in a highlight color; every other state renders in a neutral color with no link — no JavaScript required for click-through, hover, or keyboard access.
+- Added **CEA > State Links**, a new `manage_options` admin screen for managing the site-wide state → page directory the map reads from.
+- Added a public-domain (Wikimedia Commons, PD-self) US states SVG map asset at `assets/public/us-states-map.svg`.
 
 ### 0.6.0
 
