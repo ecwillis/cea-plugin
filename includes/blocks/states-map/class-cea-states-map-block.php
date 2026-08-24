@@ -23,6 +23,9 @@ final class CEA_States_Map_Block extends CEA_Block_Base {
 	/** Default base (inactive state) color. */
 	const DEFAULT_BASE_COLOR = '#d1d5db';
 
+	/** Default state boundary (stroke) color. */
+	const DEFAULT_STROKE_COLOR = '#000000';
+
 	/** SVG namespace. */
 	const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -47,12 +50,13 @@ final class CEA_States_Map_Block extends CEA_Block_Base {
 	 * Coerces raw block/widget attributes into the shape render() expects.
 	 *
 	 * @param array $attributes Raw attributes from the Gutenberg block or Elementor widget.
-	 * @return array{highlightColor: string, baseColor: string}
+	 * @return array{highlightColor: string, baseColor: string, strokeColor: string}
 	 */
 	public function normalize_attributes( array $attributes ) {
 		return array(
 			'highlightColor' => $this->normalize_hex_color( isset( $attributes['highlightColor'] ) ? $attributes['highlightColor'] : null, self::DEFAULT_HIGHLIGHT_COLOR ),
 			'baseColor'      => $this->normalize_hex_color( isset( $attributes['baseColor'] ) ? $attributes['baseColor'] : null, self::DEFAULT_BASE_COLOR ),
+			'strokeColor'    => $this->normalize_hex_color( isset( $attributes['strokeColor'] ) ? $attributes['strokeColor'] : null, self::DEFAULT_STROKE_COLOR ),
 		);
 	}
 
@@ -98,10 +102,11 @@ final class CEA_States_Map_Block extends CEA_Block_Base {
 		}
 
 		return sprintf(
-			'<div class="cea-states-map" role="group" aria-label="%1$s" style="--cea-map-highlight: %2$s; --cea-map-base: %3$s;">%4$s</div>%5$s',
+			'<div class="cea-states-map" role="group" aria-label="%1$s" style="--cea-map-highlight: %2$s; --cea-map-base: %3$s; --cea-map-stroke: %4$s;">%5$s</div>%6$s',
 			esc_attr__( 'Map of U.S. states with available pages', 'cea-plugin' ),
 			esc_attr( $normalized['highlightColor'] ),
 			esc_attr( $normalized['baseColor'] ),
+			esc_attr( $normalized['strokeColor'] ),
 			$svg,
 			$empty_notice
 		);

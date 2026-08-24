@@ -191,7 +191,7 @@ The automated tests below cover registration, capability boundaries, and rendere
 
 ### US States Map block
 
-Add links for any state under **CEA > State Links** (`manage_options`) — pick a state, enter its page's URL, and an optional label. Then insert **US States Map** from the Gutenberg inserter or Elementor's **CEA Plugin** category. Every configured state renders as a real, crawlable `<a href>` in the block's highlight color; every other state renders in the base color with no link. Both colors are adjustable per block/widget placement; which states have links is global, set once on the State Links screen and shared by every map on the site.
+Add links for any state under **CEA > State Links** (`manage_options`) — pick a state, enter its page's URL, and an optional label. Then insert **US States Map** from the Gutenberg inserter or Elementor's **CEA Plugin** category. Every configured state renders as a real, crawlable `<a href>` in the block's highlight color; every other state renders in the base color with no link. Highlight, base, and border colors are all adjustable per block/widget placement; which states have links is global, set once on the State Links screen and shared by every map on the site.
 
 No JavaScript ships with this block — click-through, hover, and keyboard access are native browser behavior on real anchor elements, which is what "static, minimal JS" concretely means here: a search engine or a JS-disabled visitor sees the same links a JS-enabled visitor does. See [docs/STATES-MAP-PLAN.md](docs/STATES-MAP-PLAN.md) for the design, including the exact public-domain SVG source used and why Washington DC is excluded from the map.
 
@@ -249,6 +249,11 @@ wp eval-file wp-content/plugins/cea-plugin/tests/states-map-integration.php --pa
 ```
 
 ## Changelog
+
+### 0.8.0
+
+- Added a border (stroke) color control to the **US States Map** block/widget, alongside the existing highlight and base colors — every state boundary (and the AK/HI inset divider lines) now respects it.
+- Fixed **CEA > State Links**' admin JS/CSS not loading: the enqueue check compared against a guessed hook string that never matched WordPress's actual computed hook. Now captures the real hook from `add_submenu_page()`'s own return value instead.
 
 ### 0.7.0
 

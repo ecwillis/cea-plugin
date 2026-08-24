@@ -81,10 +81,22 @@ try {
 
 	// --- CEA_States_Map_Block::render() across states ----------------------
 	$block = new CEA_States_Map_Block();
-	$map   = $block->render( array( 'highlightColor' => '#16a34a', 'baseColor' => '#e5e7eb' ) );
+	$map   = $block->render( array( 'highlightColor' => '#16a34a', 'baseColor' => '#e5e7eb', 'strokeColor' => '#f97316' ) );
 
 	cea_states_map_integration_assert( '' !== $map, 'The block produced no output with a non-empty directory.' );
 	cea_states_map_integration_assert( false !== strpos( $map, '--cea-map-highlight: #16a34a' ), 'The custom highlight color attribute was not applied.' );
+	cea_states_map_integration_assert( false !== strpos( $map, '--cea-map-stroke: #f97316' ), 'The custom stroke (border) color attribute was not applied.' );
+	cea_states_map_integration_assert( false === strpos( $map, 'stroke="#000000"' ), 'A leftover inline stroke attribute would override the CSS-driven border color.' );
+
+	$default_stroke_map = $block->render( array() );
+	cea_states_map_integration_assert(
+		false !== strpos( $default_stroke_map, '--cea-map-stroke: ' . CEA_States_Map_Block::DEFAULT_STROKE_COLOR ),
+		'strokeColor did not fall back to the default when omitted.'
+	);
+	cea_states_map_integration_assert(
+		false !== strpos( $block->render( array( 'strokeColor' => 'not-a-color' ) ), '--cea-map-stroke: ' . CEA_States_Map_Block::DEFAULT_STROKE_COLOR ),
+		'An invalid strokeColor value was not rejected in favor of the default.'
+	);
 	cea_states_map_integration_assert(
 		false !== strpos( $map, 'href="https://example.com/jobs/california/"' ) && false !== strpos( $map, 'aria-label="California: CA jobs"' ),
 		'The active California state did not render a correct link.'
@@ -118,13 +130,13 @@ try {
 
 		// Instantiates through Elementor's own create_element_instance(),
 		// the same path a real Elementor-built page uses.
-		$render_elementor_widget = static function ( $highlight, $base ) {
+		$render_elementor_widget = static function ( $highlight, $base, $stroke ) {
 			$instance = \Elementor\Plugin::$instance->elements_manager->create_element_instance(
 				array(
 					'id'         => 'cea' . substr( md5( wp_generate_password( 8, false, false ) ), 0, 6 ),
 					'elType'     => 'widget',
 					'widgetType' => 'cea_states_map',
-					'settings'   => array( 'highlight_color' => $highlight, 'base_color' => $base ),
+					'settings'   => array( 'highlight_color' => $highlight, 'base_color' => $base, 'stroke_color' => $stroke ),
 				)
 			);
 			cea_states_map_integration_assert( null !== $instance, 'Elementor could not instantiate the cea_states_map widget.' );
@@ -134,8 +146,9 @@ try {
 			return ob_get_clean();
 		};
 
-		$widget_html = $render_elementor_widget( '#dc2626', '#f3f4f6' );
+		$widget_html = $render_elementor_widget( '#dc2626', '#f3f4f6', '#7c3aed' );
 		cea_states_map_integration_assert( false !== strpos( $widget_html, '--cea-map-highlight: #dc2626' ), 'The Elementor widget did not apply its highlight color control.' );
+		cea_states_map_integration_assert( false !== strpos( $widget_html, '--cea-map-stroke: #7c3aed' ), 'The Elementor widget did not apply its border color control.' );
 		cea_states_map_integration_assert(
 			false !== strpos( $widget_html, 'href="https://example.com/jobs/california/"' ),
 			'The Elementor widget did not render the active California link.'

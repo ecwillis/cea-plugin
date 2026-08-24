@@ -2,7 +2,7 @@
 /**
  * Plugin Name: CEA Plugin
  * Description: A WordPress form builder with SMTP delivery, Mailchimp integration, private response storage, and Gutenberg/Elementor blocks for forms and a US states map.
- * Version: 0.7.0
+ * Version: 0.8.0
  * Requires at least: 6.3
  * Requires PHP: 7.4
  * Text Domain: cea-plugin
@@ -10,7 +10,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'CEA_PLUGIN_VERSION', '0.7.0' );
+define( 'CEA_PLUGIN_VERSION', '0.8.0' );
 define( 'CEA_PLUGIN_FILE', __FILE__ );
 define( 'CEA_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'CEA_PLUGIN_URL', plugin_dir_url( __FILE__ ) );

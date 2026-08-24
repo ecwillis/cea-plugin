@@ -505,6 +505,63 @@ drives the real `admin_menu` → `admin_enqueue_scripts` sequence and
 computes the expected hook via WP core's own function rather than
 hardcoding it a second time.
 
+## Post-ship enhancement: configurable border (stroke) color
+
+Requested by the user: a third color control, alongside highlight and
+base, for the state boundary lines.
+
+This needed more than adding an attribute — §3's original SVG cleanup
+deliberately left `stroke="#000000"` on every state shape as "not
+something described as configurable," so making it configurable meant
+going back into the template. Handled with the same care as the original
+`fill` stripping, but with one important difference caught before making
+the change rather than after: **SVG's own default value for `stroke` is
+`none`**, unlike `fill`, which defaults to black. Simply stripping the
+attribute without a solid CSS fallback would have made every border
+vanish, not fall back to black — confirmed this distinction against the
+SVG spec before touching the file, not discovered by a broken render
+afterward.
+
+Implementation:
+
+- Stripped `stroke="#000000"` from all 76 occurrences (74 state shapes +
+  the 2 AK/HI inset divider lines — the same count relationship as the
+  original 74 `fill="#FFFFFF"` + those same 2 dividers, confirmed by
+  count before and after) — a single mechanical pass, same technique as
+  the original fill cleanup. Re-ran the full integrity check afterward
+  (exactly 50 unique ids matching USPS-50, zero leftover `fill=`/`stroke=`
+  overrides) rather than assuming the second pass didn't disturb anything
+  the first one had already verified.
+- Added `stroke: var(--cea-map-stroke, #000000)` to `.cea-states-map svg`
+  in `states-map.css` — deliberately on the `svg` element itself, not a
+  `.cea-states-map__state*` class, so it applies uniformly to state
+  shapes *and* the divider lines via the same inheritance mechanism `fill`
+  already relies on, with an explicit fallback given the `none`-default
+  risk above.
+- `CEA_States_Map_Block`: `DEFAULT_STROKE_COLOR`, a `strokeColor` entry in
+  `normalize_attributes()` (same `sanitize_hex_color()` validation as the
+  other two), and a third `--cea-map-stroke` custom property in `render()`.
+- Gutenberg: third entry in `edit.js`'s `PanelColorSettings`, labeled
+  "Border color" for the end-user-facing name (`strokeColor` stays the
+  attribute/internal name, matching SVG terminology and the PHP side).
+- Elementor: third `Controls_Manager::COLOR` control (`stroke_color`),
+  same "Border color" label, passed through to
+  `CEA_States_Map_Block::render()` exactly like the other two.
+
+**Verified with the same rigor as the original build, not assumed
+because the pattern already existed**: rendered the cleaned SVG to a PNG
+with a distinct test stroke color before touching any PHP/JS, confirming
+every state boundary *and* the AK/HI divider lines picked it up via
+inheritance. After the PHP/JS changes, exercised `render()` directly
+(default falls back to `#000000`; a custom color is applied; an invalid
+value falls back to the default; no leftover inline `stroke` attribute
+remains to fight the CSS) and then rendered the actual PHP-generated
+output to a PNG again — confirmed visually a second time, from the real
+code path this time, not just the template in isolation. Folded all of
+this into the existing `tests/states-map-integration.php` (both the
+block's own `render()` and, gated on Elementor being active, the widget's
+`stroke_color` control) rather than leaving it as one-off verification.
+
 ## Open items for later (not blocking this plan)
 
 - Washington DC is excluded from v1 (see §3) — revisit if requested,

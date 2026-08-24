@@ -2,10 +2,19 @@
 	max-width: 100%;
 }
 
+/* stroke is an inherited SVG presentation property, and every shape in the
+ * template (state boundaries and the two AK/HI inset divider lines alike)
+ * has had its own stroke attribute stripped — see docs/STATES-MAP-PLAN.md,
+ * section 3. SVG's own default for stroke is "none" (unlike fill, which
+ * defaults to black), so this rule always needs to apply for any border to
+ * be visible at all — the var() fallback covers a template loaded without
+ * this stylesheet. Set on the svg element itself so it applies uniformly,
+ * not just to .cea-states-map__state elements. */
 .cea-states-map svg {
 	display: block;
 	max-width: 100%;
 	height: auto;
+	stroke: var(--cea-map-stroke, #000000);
 }
 
 /* fill is an inherited SVG presentation property, and every state shape in

@@ -15,6 +15,10 @@
 		"baseColor": {
 			"type": "string",
 			"default": "#d1d5db"
+		},
+		"strokeColor": {
+			"type": "string",
+			"default": "#000000"
 		}
 	},
 	"supports": {

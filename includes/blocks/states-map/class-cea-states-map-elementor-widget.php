@@ -90,6 +90,15 @@ final class CEA_States_Map_Elementor_Widget extends \Elementor\Widget_Base {
 		);
 
 		$this->add_control(
+			'stroke_color',
+			array(
+				'label'   => __( 'Border color', 'cea-plugin' ),
+				'type'    => \Elementor\Controls_Manager::COLOR,
+				'default' => CEA_States_Map_Block::DEFAULT_STROKE_COLOR,
+			)
+		);
+
+		$this->add_control(
 			'manage_links_notice',
 			array(
 				'type' => \Elementor\Controls_Manager::RAW_HTML,
@@ -119,6 +128,7 @@ final class CEA_States_Map_Elementor_Widget extends \Elementor\Widget_Base {
 			array(
 				'highlightColor' => $this->get_settings_for_display( 'highlight_color' ),
 				'baseColor'      => $this->get_settings_for_display( 'base_color' ),
+				'strokeColor'    => $this->get_settings_for_display( 'stroke_color' ),
 			)
 		);
 	}

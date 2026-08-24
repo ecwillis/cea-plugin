@@ -9,6 +9,7 @@ import ServerSideRender from '@wordpress/server-side-render';
 
 const DEFAULT_HIGHLIGHT_COLOR = '#2563eb';
 const DEFAULT_BASE_COLOR = '#d1d5db';
+const DEFAULT_STROKE_COLOR = '#000000';
 
 /**
  * Which states are linked is global (managed on CEA > State Links, not per
@@ -18,11 +19,11 @@ const DEFAULT_BASE_COLOR = '#d1d5db';
  * live directory.
  *
  * @param {Object}   props               Block edit props.
- * @param {Object}   props.attributes    Block attributes ({ highlightColor, baseColor }).
+ * @param {Object}   props.attributes    Block attributes ({ highlightColor, baseColor, strokeColor }).
  * @param {Function} props.setAttributes Updates block attributes.
  */
 export default function Edit( { attributes, setAttributes } ) {
-	const { highlightColor, baseColor } = attributes;
+	const { highlightColor, baseColor, strokeColor } = attributes;
 	const blockProps = useBlockProps();
 
 	return (
@@ -47,6 +48,14 @@ export default function Edit( { attributes, setAttributes } ) {
 									baseColor: value || DEFAULT_BASE_COLOR,
 								} ),
 							label: __( 'Base color', 'cea-plugin' ),
+						},
+						{
+							value: strokeColor,
+							onChange: ( value ) =>
+								setAttributes( {
+									strokeColor: value || DEFAULT_STROKE_COLOR,
+								} ),
+							label: __( 'Border color', 'cea-plugin' ),
 						},
 					] }
 				/>
