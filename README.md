@@ -195,6 +195,12 @@ Add links for any state under **CEA > State Links** (`manage_options`) — pick 
 
 No JavaScript ships with this block — click-through, hover, keyboard access, and the hover tooltip are all native browser/CSS behavior on real anchor elements, which is what "static, minimal JS" concretely means here: a search engine or a JS-disabled visitor sees the same links a JS-enabled visitor does. See [docs/STATES-MAP-PLAN.md](docs/STATES-MAP-PLAN.md) for the design, including the exact public-domain SVG source used, why Washington DC is excluded from the map, and how each state's tooltip position was computed and verified.
 
+### US States Carousel block
+
+Reads the same **CEA > State Links** directory as the map above — no separate configuration. For each configured state, add an optional flag image on that screen (**Select image**, next to its URL/label fields): any image in the Media Library, cropped to a small preview there and shown at a fixed size in the carousel. A state with no flag uploaded falls back to a plain box showing its two-letter code, rather than leaving a blank gap.
+
+Insert **US States Carousel** the same way as the map (Gutenberg inserter or Elementor's **CEA Plugin** category). Each item is a real `<a href>` to that state's configured page, its flag (or code placeholder) above its full name. Prev/next arrow buttons scroll the track by roughly one screenful and disable at either end; the track itself is also natively scrollable/swipeable (CSS scroll-snap) if JavaScript fails to load, so the carousel degrades to a plain scrollable list rather than breaking. No states configured yet: editors see an inline placeholder; visitors see nothing. See [docs/STATES-CAROUSEL-PLAN.md](docs/STATES-CAROUSEL-PLAN.md) for the design and verification record, including why flag images are end-user-uploadable rather than bundled.
+
 ## Verification
 
 Run PHP syntax checks:
@@ -248,7 +254,24 @@ Run the US states map integration tests. The state-links option is restored to i
 wp eval-file wp-content/plugins/cea-plugin/tests/states-map-integration.php --path=/path/to/wordpress
 ```
 
+Run the non-mutating US states carousel smoke tests (also covers the flag-image upload feature on the State Links admin screen):
+
+```bash
+wp eval-file wp-content/plugins/cea-plugin/tests/states-carousel-smoke.php --path=/path/to/wordpress
+```
+
+Run the US states carousel integration tests. The state-links option is restored to its original value (or deleted, if it didn't exist) in a cleanup block:
+
+```bash
+wp eval-file wp-content/plugins/cea-plugin/tests/states-carousel-integration.php --path=/path/to/wordpress
+```
+
 ## Changelog
+
+### 0.9.0
+
+- Added the **US States Carousel** Gutenberg block and Elementor widget: a JS-driven, arrow-controlled carousel of every state configured on **CEA > State Links**, showing that state's uploaded flag image above its name, linking to its page.
+- Added flag-image upload support to the **CEA > State Links** admin screen: an optional per-state image picker backed by the WordPress Media Library, feeding the new carousel. Existing state links saved before this field existed are unaffected — they simply have no flag until one is added.
 
 ### 0.8.2
 

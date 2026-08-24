@@ -95,13 +95,16 @@ final class CEA_State_Links_Settings_Page {
 			return;
 		}
 
+		wp_enqueue_media(); // Registers the wp.media() picker used by the flag-image control below.
 		wp_enqueue_style( 'cea-state-links-admin', CEA_PLUGIN_URL . 'assets/admin/state-links.css', array(), CEA_PLUGIN_VERSION );
 		wp_enqueue_script( 'cea-state-links-admin', CEA_PLUGIN_URL . 'assets/admin/state-links.js', array( 'jquery' ), CEA_PLUGIN_VERSION, true );
 		wp_localize_script(
 			'cea-state-links-admin',
 			'ceaStateLinksAdmin',
 			array(
-				'removeConfirm' => __( 'Remove this state link?', 'cea-plugin' ),
+				'removeConfirm'    => __( 'Remove this state link?', 'cea-plugin' ),
+				'flagPickerTitle'  => __( 'Select a flag image', 'cea-plugin' ),
+				'flagPickerButton' => __( 'Use this image', 'cea-plugin' ),
 			)
 		);
 	}
@@ -153,9 +156,10 @@ final class CEA_State_Links_Settings_Page {
 		<table class="wp-list-table widefat fixed striped" id="cea-state-links-table">
 			<thead>
 				<tr>
-					<th style="width: 25%;"><?php echo esc_html__( 'State', 'cea-plugin' ); ?></th>
-					<th style="width: 40%;"><?php echo esc_html__( 'URL', 'cea-plugin' ); ?></th>
-					<th style="width: 25%;"><?php echo esc_html__( 'Label (optional)', 'cea-plugin' ); ?></th>
+					<th style="width: 18%;"><?php echo esc_html__( 'State', 'cea-plugin' ); ?></th>
+					<th style="width: 30%;"><?php echo esc_html__( 'URL', 'cea-plugin' ); ?></th>
+					<th style="width: 17%;"><?php echo esc_html__( 'Label (optional)', 'cea-plugin' ); ?></th>
+					<th style="width: 25%;"><?php echo esc_html__( 'Flag image (optional)', 'cea-plugin' ); ?></th>
 					<th></th>
 				</tr>
 			</thead>
@@ -171,7 +175,7 @@ final class CEA_State_Links_Settings_Page {
 		</p>
 
 		<script type="text/html" id="tmpl-cea-state-link-row">
-			<?php self::render_row( '__INDEX__', array( 'url' => '', 'label' => '' ), $states, true ); ?>
+			<?php self::render_row( '__INDEX__', array( 'url' => '', 'label' => '', 'flag_id' => 0 ), $states, true ); ?>
 		</script>
 		<?php
 	}
@@ -179,14 +183,16 @@ final class CEA_State_Links_Settings_Page {
 	/**
 	 * Renders one state-link row.
 	 *
-	 * @param string                              $index       Row index — a real state code for an existing row, or `__INDEX__` for the JS template.
-	 * @param array{url: string, label: string}    $entry       Row data.
-	 * @param array<string, string>                $states      All 50 states, code => name.
-	 * @param bool                                 $is_template Whether this is the empty JS-cloned template row.
+	 * @param string $index       Row index — a real state code for an existing row, or `__INDEX__` for the JS template.
+	 * @param array{url: string, label: string, flag_id: int} $entry Row data.
+	 * @param array<string, string> $states      All 50 states, code => name.
+	 * @param bool   $is_template Whether this is the empty JS-cloned template row.
 	 * @return void
 	 */
 	private static function render_row( $index, array $entry, array $states, $is_template = false ) {
-		$name = CEA_State_Links_Settings::OPTION_NAME . '[rows][' . $index . ']';
+		$name     = CEA_State_Links_Settings::OPTION_NAME . '[rows][' . $index . ']';
+		$flag_id  = isset( $entry['flag_id'] ) ? absint( $entry['flag_id'] ) : 0;
+		$has_flag = $flag_id > 0 && wp_attachment_is_image( $flag_id );
 		?>
 		<tr class="cea-state-link-row">
 			<td>
@@ -202,6 +208,19 @@ final class CEA_State_Links_Settings_Page {
 			</td>
 			<td>
 				<input type="text" class="widefat" name="<?php echo esc_attr( $name ); ?>[label]" value="<?php echo esc_attr( $entry['label'] ); ?>">
+			</td>
+			<td>
+				<div class="cea-state-link-flag" data-cea-flag-field>
+					<img
+						src="<?php echo $has_flag ? esc_url( wp_get_attachment_image_url( $flag_id, 'thumbnail' ) ) : ''; ?>"
+						class="cea-state-link-flag__preview"
+						alt=""
+						<?php echo $has_flag ? '' : 'hidden'; ?>
+					>
+					<input type="hidden" name="<?php echo esc_attr( $name ); ?>[flag_id]" value="<?php echo esc_attr( $has_flag ? $flag_id : 0 ); ?>" data-cea-flag-input>
+					<button type="button" class="button" data-cea-select-flag><?php echo esc_html__( 'Select image', 'cea-plugin' ); ?></button>
+					<button type="button" class="button-link-delete" data-cea-remove-flag <?php echo $has_flag ? '' : 'hidden'; ?>><?php echo esc_html__( 'Remove', 'cea-plugin' ); ?></button>
+				</div>
 			</td>
 			<td>
 				<button type="button" class="button-link-delete" data-cea-remove><?php echo esc_html__( 'Remove', 'cea-plugin' ); ?></button>

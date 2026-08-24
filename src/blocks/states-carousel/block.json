@@ -1,0 +1,14 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "cea/states-carousel",
+	"title": "US States Carousel",
+	"category": "cea",
+	"icon": "slides",
+	"description": "A carousel of configured states, showing each state's flag above its name, linking to its page.",
+	"textdomain": "cea-plugin",
+	"supports": {
+		"html": false
+	},
+	"editorScript": "file:./index.js"
+}

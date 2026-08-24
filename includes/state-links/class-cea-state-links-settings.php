@@ -62,28 +62,46 @@ final class CEA_State_Links_Settings {
 	}
 
 	/**
-	 * Returns the current directory: state code => { url, label }.
+	 * Returns the current directory: state code => { url, label, flag_id }.
 	 *
-	 * @return array<string, array{url: string, label: string}>
+	 * Normalizes every entry to always have all three keys, so callers
+	 * never need an isset() check of their own — entries saved before
+	 * `flag_id` existed (e.g. a live site's pre-carousel data) are missing
+	 * that key in the raw stored option, not just conceptually "empty".
+	 *
+	 * @return array<string, array{url: string, label: string, flag_id: int}>
 	 */
 	public static function get_links() {
 		$saved = get_option( self::OPTION_NAME, array() );
+		$saved = is_array( $saved ) ? $saved : array();
 
-		return is_array( $saved ) ? $saved : array();
+		foreach ( $saved as $code => $entry ) {
+			$saved[ $code ] = wp_parse_args(
+				is_array( $entry ) ? $entry : array(),
+				array(
+					'url'     => '',
+					'label'   => '',
+					'flag_id' => 0,
+				)
+			);
+		}
+
+		return $saved;
 	}
 
 	/**
-	 * Sanitizes submitted directory rows into { CODE => { url, label } },
-	 * keyed and de-duplicated by state code.
+	 * Sanitizes submitted directory rows into
+	 * { CODE => { url, label, flag_id } }, keyed and de-duplicated by
+	 * state code.
 	 *
-	 * Accepts `['rows' => [ ['state' => ..., 'url' => ..., 'label' => ...], ... ]]`
+	 * Accepts `['rows' => [ ['state' => ..., 'url' => ..., 'label' => ..., 'flag_id' => ...], ... ]]`
 	 * — the shape the admin screen's repeater submits (see
 	 * CEA_State_Links_Settings_Page). Every row is validated independently;
 	 * a bad row is dropped with an admin notice rather than blocking the
 	 * whole save.
 	 *
-	 * Also accepts its own output shape (`{ CODE => { url, label } }`) so
-	 * a direct `update_option()` call round-trips correctly —
+	 * Also accepts its own output shape (`{ CODE => { url, label, flag_id } }`)
+	 * so a direct `update_option()` call round-trips correctly —
 	 * `update_option()` re-runs this callback on *every* call for an
 	 * option with a registered `sanitize_option_*` filter, not just
 	 * admin-form submissions, so anything that ever calls
@@ -93,15 +111,16 @@ final class CEA_State_Links_Settings {
 	 * directly, not assumed.
 	 *
 	 * @param mixed $input Submitted directory structure.
-	 * @return array<string, array{url: string, label: string}>
+	 * @return array<string, array{url: string, label: string, flag_id: int}>
 	 */
 	public static function sanitize( $input ) {
 		$rows = self::normalize_to_rows( $input );
 
-		$result          = array();
-		$has_duplicate   = false;
-		$has_incomplete  = false;
-		$has_invalid_url = false;
+		$result           = array();
+		$has_duplicate    = false;
+		$has_incomplete   = false;
+		$has_invalid_url  = false;
+		$has_invalid_flag = false;
 
 		foreach ( $rows as $row ) {
 			if ( ! is_array( $row ) ) {
@@ -144,9 +163,28 @@ final class CEA_State_Links_Settings {
 				? sanitize_text_field( (string) $row['label'] )
 				: '';
 
+			$flag_id_raw = ( isset( $row['flag_id'] ) && is_scalar( $row['flag_id'] ) )
+				? absint( $row['flag_id'] )
+				: 0;
+
+			$flag_id = 0;
+
+			if ( $flag_id_raw > 0 ) {
+				// Fail closed: an ID that isn't actually an image
+				// attachment (deleted, wrong post type, someone hand-
+				// editing the form) is dropped rather than trusted, since
+				// it's used directly in wp_get_attachment_image() later.
+				if ( wp_attachment_is_image( $flag_id_raw ) ) {
+					$flag_id = $flag_id_raw;
+				} else {
+					$has_invalid_flag = true;
+				}
+			}
+
 			$result[ $code ] = array(
-				'url'   => $url,
-				'label' => $label,
+				'url'     => $url,
+				'label'   => $label,
+				'flag_id' => $flag_id,
 			);
 		}
 
@@ -165,6 +203,15 @@ final class CEA_State_Links_Settings {
 				'cea_state_links_invalid_url',
 				__( 'A row had a URL that could not be saved. Only http(s) URLs and same-site paths are accepted.', 'cea-plugin' ),
 				'error'
+			);
+		}
+
+		if ( $has_invalid_flag ) {
+			add_settings_error(
+				self::OPTION_NAME,
+				'cea_state_links_invalid_flag',
+				__( 'A flag image could not be verified and was not saved. Re-select the image and save again.', 'cea-plugin' ),
+				'warning'
 			);
 		}
 

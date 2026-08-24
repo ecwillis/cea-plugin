@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: CEA Plugin
- * Description: A WordPress form builder with SMTP delivery, Mailchimp integration, private response storage, and Gutenberg/Elementor blocks for forms and a US states map.
- * Version: 0.8.2
+ * Description: A WordPress form builder with SMTP delivery, Mailchimp integration, private response storage, and Gutenberg/Elementor blocks for forms, a US states map, and a US states carousel.
+ * Version: 0.9.0
  * Requires at least: 6.3
  * Requires PHP: 7.4
  * Text Domain: cea-plugin
@@ -10,7 +10,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'CEA_PLUGIN_VERSION', '0.8.2' );
+define( 'CEA_PLUGIN_VERSION', '0.9.0' );
 define( 'CEA_PLUGIN_FILE', __FILE__ );
 define( 'CEA_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'CEA_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -39,6 +39,7 @@ require_once CEA_PLUGIN_DIR . 'includes/blocks/class-cea-block-base.php';
 require_once CEA_PLUGIN_DIR . 'includes/blocks/class-cea-block-registry.php';
 require_once CEA_PLUGIN_DIR . 'includes/blocks/form/class-cea-form-block.php';
 require_once CEA_PLUGIN_DIR . 'includes/blocks/states-map/class-cea-states-map-block.php';
+require_once CEA_PLUGIN_DIR . 'includes/blocks/states-carousel/class-cea-states-carousel-block.php';
 require_once CEA_PLUGIN_DIR . 'includes/integrations/class-cea-elementor-integration.php';
 require_once CEA_PLUGIN_DIR . 'includes/blocks/class-cea-blocks.php';
 require_once CEA_PLUGIN_DIR . 'admin/class-cea-smtp-settings-page.php';
