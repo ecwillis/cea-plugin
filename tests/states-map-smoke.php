@@ -51,6 +51,30 @@ $php_codes = array_keys( $all );
 sort( $php_codes );
 cea_states_map_smoke_assert( $php_codes === $svg_codes, 'CEA_Us_States and the SVG template ids have drifted apart.' );
 
+// --- CEA_States_Map_Block::LABEL_ANCHORS (hover-label positions) ----------
+
+cea_states_map_smoke_assert( class_exists( 'CEA_States_Map_Block' ), 'CEA_States_Map_Block did not load.' );
+$anchor_codes = array_keys( CEA_States_Map_Block::LABEL_ANCHORS );
+sort( $anchor_codes );
+cea_states_map_smoke_assert( $php_codes === $anchor_codes, 'LABEL_ANCHORS and CEA_Us_States have drifted apart.' );
+
+// states-map.css must have a `:has()` show/hide rule for every one of the
+// 50 states, not just whichever ones happened to be active when this was
+// written — a rule for a code with no matching <a> in a given render
+// simply never matches anything, so it's safe (and necessary) to ship all
+// 50 unconditionally rather than generate a subset at render time.
+$css_path = CEA_PLUGIN_DIR . 'assets/public/states-map.css';
+cea_states_map_smoke_assert( file_exists( $css_path ), 'assets/public/states-map.css is missing.' );
+$css = file_get_contents( $css_path );
+preg_match_all( '/data-cea-tip-for="([a-z]+)"\]:hover\)/', $css, $hover_rule_matches );
+preg_match_all( '/data-cea-tip-for="([a-z]+)"\]:focus-visible\)/', $css, $focus_rule_matches );
+$hover_rule_codes  = array_unique( array_map( 'strtoupper', $hover_rule_matches[1] ) );
+$focus_rule_codes  = array_unique( array_map( 'strtoupper', $focus_rule_matches[1] ) );
+sort( $hover_rule_codes );
+sort( $focus_rule_codes );
+cea_states_map_smoke_assert( $php_codes === $hover_rule_codes, 'states-map.css is missing a :hover tooltip rule for at least one state.' );
+cea_states_map_smoke_assert( $php_codes === $focus_rule_codes, 'states-map.css is missing a :focus-visible tooltip rule for at least one state.' );
+
 // --- CEA_State_Links_Settings::sanitize() (pure function, no option writes) ---
 
 $rejected_code = CEA_State_Links_Settings::sanitize(

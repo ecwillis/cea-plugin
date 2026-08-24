@@ -106,6 +106,36 @@ try {
 		'The active Texas state (no custom label) did not render a correct link.'
 	);
 	cea_states_map_integration_assert( 2 === substr_count( $map, '<a ' ), 'Expected exactly 2 anchors (CA, TX), one per configured state.' );
+
+	// --- Hover-label tooltips: linked states only, plain name only --------
+	//
+	// Regression coverage for a real bug found while building this: inside
+	// an SVG-rooted document, DOMDocument::createElementNS() with the XHTML
+	// namespace serializes as "<default:div xmlns='...'>" (an auto-generated
+	// prefix), which real browsers parse as one literal tag name
+	// ("default:div") that no plain `div` CSS selector ever matches —
+	// silently breaking every tooltip style rule. Confirmed directly in a
+	// real (Playwright-driven) browser before finding the fix
+	// (createElement('div') + a literal xmlns *attribute* instead of
+	// createElementNS()) — see docs/STATES-MAP-PLAN.md.
+	cea_states_map_integration_assert( false === strpos( $map, 'default:div' ), 'A tooltip <div> serialized with an auto-generated namespace prefix, which browsers cannot select with a plain `div` CSS rule.' );
+
+	cea_states_map_integration_assert( false !== strpos( $map, 'data-cea-tip-for="ca"' ), 'The California anchor is missing its tooltip-link attribute.' );
+	cea_states_map_integration_assert(
+		1 === preg_match( '#<foreignObject[^>]*data-cea-tip="ca"[^>]*>\s*<div[^>]*>California</div>\s*</foreignObject>#', $map ),
+		'The California tooltip does not contain exactly the plain state name.'
+	);
+	cea_states_map_integration_assert(
+		false === strpos( $map, '>California: CA jobs</div>' ),
+		'The tooltip showed the combined name+label text instead of the plain state name.'
+	);
+	cea_states_map_integration_assert(
+		1 === preg_match( '#<foreignObject[^>]*data-cea-tip="tx"[^>]*>\s*<div[^>]*>Texas</div>#', $map ),
+		'The Texas tooltip (no custom label) did not show the plain state name.'
+	);
+	cea_states_map_integration_assert( 2 === substr_count( $map, 'class="cea-states-map__tooltip"' ), 'Expected exactly 2 tooltips, one per active state.' );
+	cea_states_map_integration_assert( false === strpos( $map, 'data-cea-tip="ny"' ), 'An inactive state (New York) unexpectedly has a tooltip.' );
+
 	cea_states_map_integration_assert( 1 === preg_match( '/<[^>]*\bid="ny"[^>]*>/', $map, $ny_tag ), 'Could not find the New York element at all.' );
 	cea_states_map_integration_assert( false !== strpos( $ny_tag[0], 'aria-hidden="true"' ), 'An unconfigured state (NY) was not marked aria-hidden.' );
 	cea_states_map_integration_assert( false === strpos( $ny_tag[0], 'href' ), 'An unconfigured state (NY) unexpectedly has a link.' );

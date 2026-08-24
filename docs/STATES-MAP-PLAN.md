@@ -562,6 +562,122 @@ this into the existing `tests/states-map-integration.php` (both the
 block's own `render()` and, gated on Elementor being active, the widget's
 `stroke_color` control) rather than leaving it as one-off verification.
 
+## Post-ship enhancement: visible hover tooltip with the state name
+
+Requested by the user: an "obvious tooltip type html markup" showing each
+linked state's name on hover, distinct from the map's existing native
+`<title>` tooltip (which is functionally present but small, delayed, and
+easy to miss) — linked states only, and always the plain state name, never
+the admin's custom label.
+
+This one required real experimentation, not just implementation — two
+plausible-sounding CSS approaches were tried and **disproved in a real
+browser** before landing on one that actually works, and the working
+approach then surfaced a genuine PHP bug that would have silently broken
+it. None of this was assumed from familiarity with the techniques; each
+step was checked directly.
+
+**Getting a real browser to check with, in this sandbox:** no browser was
+available, and `playwright install --with-deps` needs `apt-get` (`sudo`,
+unavailable here — the same wall hit installing Elementor in
+`BLOCKS-PLAN.md`). Chromium's *binary* installs without root, though; the
+only failure at launch was one missing shared library
+(`libasound.so.2`). Downloaded that one `.deb` with `apt-get download`
+(no install, no root needed) into the scratchpad, extracted it directly
+with `dpkg-deb -x`, and pointed `LD_LIBRARY_PATH` at the extracted `.so` —
+a real, working headless Chromium, obtained without any system-level
+change. Used for every check in this section.
+
+**Attempt 1 — CSS `::after` generated content on the SVG `<a>`:**
+`content: attr(data-cea-tooltip)` on the linked state's own anchor. The
+computed style API reported this as fully correct — `content`, `opacity`,
+`position` all what was expected — but a screenshot showed nothing: the
+hover color change worked, the tooltip text never painted at all.
+`getComputedStyle` reporting "correct" values that never actually render
+is exactly the kind of gap only a real render (not just spec-reading or
+computed-style inspection) catches. Not used.
+
+**Attempt 2 — `<foreignObject>` shown via a sibling combinator:** real
+HTML content should paint correctly, unlike generated content on SVG.
+First wiring used `a:hover ~ .tooltip` — didn't work, and for a
+structural reason once traced: the `~` sibling combinator only matches
+elements sharing the same parent, and the state `<a>` is nested inside
+`<g id="states">` while a tooltip placed at the SVG root is not that
+anchor's sibling at all. Swapping to `:has()` (`.cea-states-map:has(a...
+:hover) .tooltip`), which matches across arbitrary descendant depth,
+fixed it — confirmed both via `getComputedStyle` opacity and an actual
+screenshot showing the label. This is the shipped approach: one static
+`:has()` rule per state (50 total, all in `states-map.css`), safe to ship
+unconditionally since a rule for a code with no matching `<a>` in a given
+render simply never matches.
+
+**The label position** needed real geometry, not a guess. First pass used
+each state's bounding-box center — plotted all 50 as dots on the map and
+found two genuinely wrong: Florida's landed in open ocean (its L-shape's
+bbox center falls in the gap between panhandle and peninsula) and
+Michigan's landed in Lake Michigan (between its two peninsulas). Fixed by
+switching to each shape's actual area-weighted polygon centroid (shoelace
+formula, path curves sampled via `svgpathtools`), which naturally weights
+toward the bulk of a concave shape rather than its bbox midpoint. Hawaii's
+6 separate islands were still too scattered for even an area-weighted
+average to land on any single one, so states are computed as: use the
+area-weighted centroid, but if a rigorous point-in-polygon test
+(`shapely`) shows it falls outside the state's own (unioned) shape, fall
+back to the single largest sub-part's own centroid instead — verified
+this way for every one of the 50 states, not just the ones that happened
+to look wrong at a glance, and cross-checked visually by plotting all 50
+again afterward. `CEA_States_Map_Block::LABEL_ANCHORS` documents this
+provenance directly in its docblock.
+
+**A genuine PHP bug, not just a test artifact:** the first real-PHP-output
+test failed on the exact check that mattered — "does the tooltip contain
+only the plain state name" — even though the string clearly appeared to
+be there. Inspecting the actual raw output showed why: inside an
+SVG-rooted `DOMDocument`, `createElementNS()` with the XHTML namespace
+serializes the `<div>` as `<default:div xmlns="...">` (an
+auto-generated namespace prefix DOMDocument invents because the ambient
+default namespace at that point in the tree is already SVG, not XHTML).
+Confirmed directly in the real browser that this breaks real rendering,
+not just my test's string-matching: `document.querySelector('div')`
+inside that `foreignObject` found nothing, and the element's own
+`tagName` came back as `DEFAULT:DIV` — the colon becomes part of one
+literal tag name to an HTML parser, not a namespace-prefix separator, so
+no plain `div` CSS selector — including everything in `states-map.css` —
+would ever have matched it. The fix: build the div with plain
+`createElement( 'div' )` (no namespace) plus a **literal `xmlns`
+attribute** set via `setAttribute()`, which serializes as the clean,
+unprefixed `<div xmlns="...">` real browsers correctly parse as HTML
+content inside `foreignObject`. Confirmed the fix directly afterward, not
+just assumed from the theory: same real-browser check, this time
+`tagName: 'DIV'` and the CSS background color resolving correctly.
+
+**Testing quirks correctly diagnosed as testing quirks, not code bugs:**
+Two more "failures" came up during real-browser verification of the fixed
+code, and both were traced to their actual (non-code) cause before
+touching anything: Playwright's default hover point is an element's
+*bounding-box* center, which for Michigan (split by a lake) and Florida
+(an L-shape) doesn't necessarily land on painted SVG content, so
+`:hover` legitimately never activated at that point. Confirmed by
+hovering each state's own (already point-in-polygon-verified)
+`LABEL_ANCHORS` coordinate instead, converted to real on-screen pixels —
+`:hover` and the tooltip both worked correctly. Worth recording precisely
+*because* it looked like a regression at first glance and wasn't one.
+
+**Verified, in order:** each CSS approach directly in a real browser
+before choosing between them; all 50 label points individually via a
+rigorous point-in-polygon test, then visually by plotting them; the real
+PHP-generated output (not a hand-written test fixture) in the real
+browser, both structurally (`data-cea-tip-for`, exactly one tooltip per
+active state, the plain name only, `default:div` never appearing) and
+visually across edge-of-map and tiny-state cases (California, Maine,
+Rhode Island, Michigan, Florida, West Virginia) at multiple container
+widths. All of this is now permanent: `LABEL_ANCHORS` cross-checked
+against `CEA_Us_States` in `tests/states-map-smoke.php`, all 50
+`:has()` rules confirmed present in `states-map.css`, and
+`tests/states-map-integration.php` asserts the tooltip content/scope
+(linked states only, plain name only, the `default:div` regression
+specifically) against real rendered output.
+
 ## Open items for later (not blocking this plan)
 
 - Washington DC is excluded from v1 (see §3) — revisit if requested,
@@ -573,3 +689,12 @@ block's own `render()` and, gated on Elementor being active, the widget's
   route (mirroring `cea/v1/forms`) would become worth adding.
 - DOM parsing happens on every render with no caching — fine at current
   scale; revisit only if profiling shows it matters.
+- The hover tooltip's `:has()` rules need Chrome/Edge 105+, Safari 15.4+,
+  or Firefox 121+ (Firefox's support landed notably later than the
+  others). This is a deliberate, accepted tradeoff, not an oversight: on
+  anything older the 50 rules simply never match — no error, no broken
+  layout, the tooltip just never appears — and the native `<title>`
+  tooltip on the `<a>` (present regardless) still works as a fallback. If
+  a wider floor is ever required, revisit with the sibling-combinator
+  structure fixed (tooltip as an actual DOM sibling of its `<a>`, not
+  just reachable via `:has()`) rather than reintroducing `:has()`.

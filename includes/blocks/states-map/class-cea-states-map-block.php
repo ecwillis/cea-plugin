@@ -32,6 +32,97 @@ final class CEA_States_Map_Block extends CEA_Block_Base {
 	/** XLink namespace, set alongside plain href for older UA compatibility. */
 	const XLINK_NS = 'http://www.w3.org/1999/xlink';
 
+	/** XHTML namespace, for the hover-label <foreignObject> content. */
+	const XHTML_NS = 'http://www.w3.org/1999/xhtml';
+
+	/** Template's viewBox width (assets/public/us-states-map.svg). */
+	const VIEWBOX_WIDTH = 600;
+
+	/** Template's viewBox height. */
+	const VIEWBOX_HEIGHT = 400;
+
+	/** Hover-label box width, in template viewBox units. */
+	const LABEL_WIDTH = 100;
+
+	/** Hover-label box height, in template viewBox units. */
+	const LABEL_HEIGHT = 22;
+
+	/** Gap between a state's anchor point and the bottom of its label. */
+	const LABEL_GAP = 6;
+
+	/** Minimum distance a label is kept from the viewBox edge. */
+	const LABEL_EDGE_MARGIN = 2;
+
+	/**
+	 * Per-state hover-label anchor points, in template viewBox coordinates.
+	 *
+	 * Each point is that state's shape's area-weighted polygon centroid
+	 * (shoelace formula), computed from the actual path/polygon/polyline
+	 * geometry in the SVG template — not a bounding-box midpoint, which
+	 * lands outside the shape entirely for concave/split states (Florida's
+	 * L-shape, Michigan's two peninsulas). For the handful of states whose
+	 * parts are too scattered for even an area-weighted centroid to land on
+	 * any of them (Hawaii's separate islands), the point is that state's
+	 * single largest sub-part's own centroid instead. Every point below was
+	 * verified — not assumed — to fall inside its own state's actual
+	 * polygon via a real point-in-polygon test, and cross-checked visually
+	 * by rendering all 50 as dots on the map. See docs/STATES-MAP-PLAN.md.
+	 *
+	 * @var array<string, array{0: float, 1: float}>
+	 */
+	const LABEL_ANCHORS = array(
+		'AL' => array( 415.6, 260.6 ),
+		'AK' => array( 71.4, 318.1 ),
+		'AZ' => array( 127.5, 232.8 ),
+		'AR' => array( 348.2, 235.7 ),
+		'CA' => array( 48.7, 175.4 ),
+		'CO' => array( 203.6, 174.6 ),
+		'CT' => array( 547.5, 109.6 ),
+		'DE' => array( 527.4, 152.7 ),
+		'FL' => array( 475.4, 311.6 ),
+		'GA' => array( 455.4, 257.5 ),
+		'HI' => array( 210.1, 357.4 ),
+		'ID' => array( 119.8, 86.7 ),
+		'IL' => array( 379.5, 160.5 ),
+		'IN' => array( 410.7, 159.6 ),
+		'IA' => array( 332.6, 134.3 ),
+		'KS' => array( 281.1, 185.8 ),
+		'KY' => array( 425.4, 191.6 ),
+		'LA' => array( 356.0, 289.4 ),
+		'ME' => array( 567.3, 48.9 ),
+		'MD' => array( 513.7, 154.7 ),
+		'MA' => array( 554.3, 98.2 ),
+		'MI' => array( 413.2, 96.9 ),
+		'MN' => array( 322.4, 75.4 ),
+		'MS' => array( 382.3, 264.0 ),
+		'MO' => array( 345.7, 186.6 ),
+		'MT' => array( 174.4, 56.9 ),
+		'NE' => array( 267.0, 142.2 ),
+		'NV' => array( 85.5, 152.4 ),
+		'NH' => array( 551.4, 78.3 ),
+		'NJ' => array( 532.4, 134.3 ),
+		'NM' => array( 191.2, 238.9 ),
+		'NY' => array( 514.8, 98.0 ),
+		'NC' => array( 495.2, 209.1 ),
+		'ND' => array( 262.9, 58.7 ),
+		'OH' => array( 446.9, 149.2 ),
+		'OK' => array( 290.5, 227.0 ),
+		'OR' => array( 60.0, 79.7 ),
+		'PA' => array( 497.8, 131.8 ),
+		'RI' => array( 558.5, 105.5 ),
+		'SC' => array( 482.1, 235.2 ),
+		'SD' => array( 263.7, 101.0 ),
+		'TN' => array( 416.3, 216.6 ),
+		'TX' => array( 268.3, 284.7 ),
+		'UT' => array( 138.2, 162.3 ),
+		'VT' => array( 539.4, 75.8 ),
+		'VA' => array( 495.8, 180.6 ),
+		'WA' => array( 72.9, 33.0 ),
+		'WV' => array( 473.8, 168.3 ),
+		'WI' => array( 366.1, 96.5 ),
+		'WY' => array( 188.1, 116.1 ),
+	);
+
 	/**
 	 * @return string
 	 */
@@ -146,6 +237,9 @@ final class CEA_States_Map_Block extends CEA_Block_Base {
 			}
 		}
 
+		$svg_element = $dom->getElementsByTagName( 'svg' )->item( 0 );
+		$tooltips    = array();
+
 		foreach ( CEA_Us_States::get_all() as $code => $name ) {
 			$svg_id = strtolower( $code );
 
@@ -156,13 +250,26 @@ final class CEA_States_Map_Block extends CEA_Block_Base {
 			$target = $elements_by_id[ $svg_id ];
 
 			if ( isset( $links[ $code ] ) ) {
-				$this->activate_state( $dom, $target, $name, $links[ $code ] );
+				$this->activate_state( $dom, $target, $code, $name, $links[ $code ] );
+
+				if ( $svg_element ) {
+					$tooltip = $this->build_tooltip( $dom, $code, $name );
+
+					if ( $tooltip ) {
+						$tooltips[] = $tooltip;
+					}
+				}
 			} else {
 				$this->deactivate_state( $target );
 			}
 		}
 
-		$svg_element = $dom->getElementsByTagName( 'svg' )->item( 0 );
+		// Appended after the main loop (not per-state, inline) so every
+		// tooltip paints on top of every state shape regardless of that
+		// state's position in the original template's draw order.
+		foreach ( $tooltips as $tooltip ) {
+			$svg_element->appendChild( $tooltip );
+		}
 
 		return $svg_element ? $dom->saveXML( $svg_element ) : '';
 	}
@@ -170,13 +277,14 @@ final class CEA_States_Map_Block extends CEA_Block_Base {
 	/**
 	 * Wraps a state's shape in a real anchor linking to its configured page.
 	 *
-	 * @param DOMDocument                  $dom    Owning document.
-	 * @param DOMElement                   $target The state's <g>/<path>/<polygon>/<polyline>.
-	 * @param string                       $name   Full state name.
-	 * @param array{url: string, label: string} $link Configured link.
+	 * @param DOMDocument                        $dom    Owning document.
+	 * @param DOMElement                         $target The state's <g>/<path>/<polygon>/<polyline>.
+	 * @param string                             $code   State code, e.g. 'CA'.
+	 * @param string                             $name   Full state name.
+	 * @param array{url: string, label: string}  $link   Configured link.
 	 * @return void
 	 */
-	private function activate_state( DOMDocument $dom, DOMElement $target, $name, array $link ) {
+	private function activate_state( DOMDocument $dom, DOMElement $target, $code, $name, array $link ) {
 		$label = '' !== $link['label']
 			/* translators: 1: State name, 2: Custom label. */
 			? sprintf( __( '%1$s: %2$s', 'cea-plugin' ), $name, $link['label'] )
@@ -187,6 +295,11 @@ final class CEA_States_Map_Block extends CEA_Block_Base {
 		$anchor->setAttributeNS( self::XLINK_NS, 'xlink:href', esc_url( $link['url'] ) );
 		$anchor->setAttribute( 'class', 'cea-states-map__state cea-states-map__state--active' );
 		$anchor->setAttribute( 'aria-label', $label );
+		// Links this anchor to its hover-label <foreignObject> — see
+		// build_tooltip() and the :has() rules in states-map.css. Deliberately
+		// a separate attribute from aria-label: the hover label always shows
+		// the plain state name only, never the admin's custom label text.
+		$anchor->setAttribute( 'data-cea-tip-for', strtolower( $code ) );
 
 		$title = $dom->createElementNS( self::SVG_NS, 'title' );
 		$title->textContent = $label;
@@ -206,6 +319,72 @@ final class CEA_States_Map_Block extends CEA_Block_Base {
 		$existing_class = $target->getAttribute( 'class' );
 		$target->setAttribute( 'class', trim( $existing_class . ' cea-states-map__state cea-states-map__state--inactive' ) );
 		$target->setAttribute( 'aria-hidden', 'true' );
+	}
+
+	/**
+	 * Builds a hover-label <foreignObject> for an active state: a real,
+	 * visibly styled tooltip (states-map.css), not just the browser's
+	 * native title tooltip on the <a> — shown only for linked states, and
+	 * always the plain state name, never the admin's custom label. Shown
+	 * on hover/focus via a plain CSS `:has()` rule per state in
+	 * states-map.css targeting this element's data-cea-tip attribute — no
+	 * JavaScript. Positioned at that state's precomputed LABEL_ANCHORS
+	 * point, clamped to stay within the template's viewBox so edge states
+	 * (California, Maine, ...) don't render off the map. Verified this
+	 * approach directly in a real browser before committing to it: SVG's
+	 * `::after` generated content computes a style but never actually
+	 * paints, so a <foreignObject> with real (X)HTML content inside is
+	 * used instead — see docs/STATES-MAP-PLAN.md.
+	 *
+	 * @param DOMDocument $dom  Owning document.
+	 * @param string      $code State code, e.g. 'CA'.
+	 * @param string      $name Full state name.
+	 * @return DOMElement|null Null if this code has no known label anchor.
+	 */
+	private function build_tooltip( DOMDocument $dom, $code, $name ) {
+		if ( ! isset( self::LABEL_ANCHORS[ $code ] ) ) {
+			return null; // Defensive; states-map-smoke.php asserts every code has an anchor.
+		}
+
+		list( $anchor_x, $anchor_y ) = self::LABEL_ANCHORS[ $code ];
+
+		$x = min(
+			max( $anchor_x - self::LABEL_WIDTH / 2, self::LABEL_EDGE_MARGIN ),
+			self::VIEWBOX_WIDTH - self::LABEL_WIDTH - self::LABEL_EDGE_MARGIN
+		);
+		$y = min(
+			max( $anchor_y - self::LABEL_HEIGHT - self::LABEL_GAP, self::LABEL_EDGE_MARGIN ),
+			self::VIEWBOX_HEIGHT - self::LABEL_HEIGHT - self::LABEL_EDGE_MARGIN
+		);
+
+		$foreign_object = $dom->createElementNS( self::SVG_NS, 'foreignObject' );
+		$foreign_object->setAttribute( 'class', 'cea-states-map__tooltip' );
+		$foreign_object->setAttribute( 'data-cea-tip', strtolower( $code ) );
+		$foreign_object->setAttribute( 'x', (string) round( $x, 1 ) );
+		$foreign_object->setAttribute( 'y', (string) round( $y, 1 ) );
+		$foreign_object->setAttribute( 'width', (string) self::LABEL_WIDTH );
+		$foreign_object->setAttribute( 'height', (string) self::LABEL_HEIGHT );
+
+		// Deliberately createElement() (no namespace) plus a literal xmlns
+		// attribute, not createElementNS(). Inside an SVG-rooted document,
+		// createElementNS() with the XHTML namespace makes DOMDocument
+		// invent an auto-generated "default:" prefix on serialization
+		// (saveXML() produces "<default:div xmlns='...'>"), and browsers
+		// parse that as one literal tag name ("default:div"), which no
+		// plain `div` CSS selector or querySelector('div') ever matches —
+		// silently breaking every rule in states-map.css that targets the
+		// tooltip's inner div. Confirmed this exact failure directly in a
+		// real browser before finding this fix, not assumed — see
+		// docs/STATES-MAP-PLAN.md. This form serializes as a clean,
+		// unprefixed "<div xmlns='...'>", which real browsers correctly
+		// treat as a plain HTML div once foreignObject content switches
+		// them back into HTML parsing rules.
+		$div = $dom->createElement( 'div' );
+		$div->setAttribute( 'xmlns', self::XHTML_NS );
+		$div->textContent = $name;
+		$foreign_object->appendChild( $div );
+
+		return $foreign_object;
 	}
 
 	/**

@@ -44,3 +44,144 @@
 	color: #6b7280;
 	font-style: italic;
 }
+
+/* Hover label: a real, visibly styled tooltip for linked states only (see
+ * CEA_States_Map_Block::build_tooltip()), not just the browser's native
+ * title tooltip on the <a>. pointer-events: none keeps the label's own box
+ * from ever intercepting clicks/hover on the state shapes beneath/around
+ * it, since neighboring labels can visually overlap a neighboring state. */
+.cea-states-map__tooltip {
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 0.12s ease;
+}
+
+.cea-states-map__tooltip div {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	height: 100%;
+	background: #111827;
+	color: #fff;
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+	font-size: 9px;
+	line-height: 1;
+	border-radius: 3px;
+	white-space: nowrap;
+	padding: 0 4px;
+	box-sizing: border-box;
+}
+
+/* One rule per state, showing that state's label only when its own linked
+ * anchor is hovered/focused — verified in a real browser, not assumed;
+ * see docs/STATES-MAP-PLAN.md. :has() is supported in all current
+ * evergreen browsers (Chrome/Edge 105+, Safari 15.4+, Firefox 121+); on
+ * anything older these 50 rules simply never match and the label never
+ * appears — the native <title> tooltip on the <a> (already present
+ * regardless) remains as a fallback, so this degrades gracefully rather
+ * than breaking. Shipped as one static, generic block: a rule for a code
+ * with no matching <a> in a given render (no link configured for that
+ * state) simply never matches anything, harmlessly. */
+.cea-states-map:has(a[data-cea-tip-for="al"]:hover) .cea-states-map__tooltip[data-cea-tip="al"],
+.cea-states-map:has(a[data-cea-tip-for="al"]:focus-visible) .cea-states-map__tooltip[data-cea-tip="al"],
+.cea-states-map:has(a[data-cea-tip-for="ak"]:hover) .cea-states-map__tooltip[data-cea-tip="ak"],
+.cea-states-map:has(a[data-cea-tip-for="ak"]:focus-visible) .cea-states-map__tooltip[data-cea-tip="ak"],
+.cea-states-map:has(a[data-cea-tip-for="az"]:hover) .cea-states-map__tooltip[data-cea-tip="az"],
+.cea-states-map:has(a[data-cea-tip-for="az"]:focus-visible) .cea-states-map__tooltip[data-cea-tip="az"],
+.cea-states-map:has(a[data-cea-tip-for="ar"]:hover) .cea-states-map__tooltip[data-cea-tip="ar"],
+.cea-states-map:has(a[data-cea-tip-for="ar"]:focus-visible) .cea-states-map__tooltip[data-cea-tip="ar"],
+.cea-states-map:has(a[data-cea-tip-for="ca"]:hover) .cea-states-map__tooltip[data-cea-tip="ca"],
+.cea-states-map:has(a[data-cea-tip-for="ca"]:focus-visible) .cea-states-map__tooltip[data-cea-tip="ca"],
+.cea-states-map:has(a[data-cea-tip-for="co"]:hover) .cea-states-map__tooltip[data-cea-tip="co"],
+.cea-states-map:has(a[data-cea-tip-for="co"]:focus-visible) .cea-states-map__tooltip[data-cea-tip="co"],
+.cea-states-map:has(a[data-cea-tip-for="ct"]:hover) .cea-states-map__tooltip[data-cea-tip="ct"],
+.cea-states-map:has(a[data-cea-tip-for="ct"]:focus-visible) .cea-states-map__tooltip[data-cea-tip="ct"],
+.cea-states-map:has(a[data-cea-tip-for="de"]:hover) .cea-states-map__tooltip[data-cea-tip="de"],
+.cea-states-map:has(a[data-cea-tip-for="de"]:focus-visible) .cea-states-map__tooltip[data-cea-tip="de"],
+.cea-states-map:has(a[data-cea-tip-for="fl"]:hover) .cea-states-map__tooltip[data-cea-tip="fl"],
+.cea-states-map:has(a[data-cea-tip-for="fl"]:focus-visible) .cea-states-map__tooltip[data-cea-tip="fl"],
+.cea-states-map:has(a[data-cea-tip-for="ga"]:hover) .cea-states-map__tooltip[data-cea-tip="ga"],
+.cea-states-map:has(a[data-cea-tip-for="ga"]:focus-visible) .cea-states-map__tooltip[data-cea-tip="ga"],
+.cea-states-map:has(a[data-cea-tip-for="hi"]:hover) .cea-states-map__tooltip[data-cea-tip="hi"],
+.cea-states-map:has(a[data-cea-tip-for="hi"]:focus-visible) .cea-states-map__tooltip[data-cea-tip="hi"],
+.cea-states-map:has(a[data-cea-tip-for="id"]:hover) .cea-states-map__tooltip[data-cea-tip="id"],
+.cea-states-map:has(a[data-cea-tip-for="id"]:focus-visible) .cea-states-map__tooltip[data-cea-tip="id"],
+.cea-states-map:has(a[data-cea-tip-for="il"]:hover) .cea-states-map__tooltip[data-cea-tip="il"],
+.cea-states-map:has(a[data-cea-tip-for="il"]:focus-visible) .cea-states-map__tooltip[data-cea-tip="il"],
+.cea-states-map:has(a[data-cea-tip-for="in"]:hover) .cea-states-map__tooltip[data-cea-tip="in"],
+.cea-states-map:has(a[data-cea-tip-for="in"]:focus-visible) .cea-states-map__tooltip[data-cea-tip="in"],
+.cea-states-map:has(a[data-cea-tip-for="ia"]:hover) .cea-states-map__tooltip[data-cea-tip="ia"],
+.cea-states-map:has(a[data-cea-tip-for="ia"]:focus-visible) .cea-states-map__tooltip[data-cea-tip="ia"],
+.cea-states-map:has(a[data-cea-tip-for="ks"]:hover) .cea-states-map__tooltip[data-cea-tip="ks"],
+.cea-states-map:has(a[data-cea-tip-for="ks"]:focus-visible) .cea-states-map__tooltip[data-cea-tip="ks"],
+.cea-states-map:has(a[data-cea-tip-for="ky"]:hover) .cea-states-map__tooltip[data-cea-tip="ky"],
+.cea-states-map:has(a[data-cea-tip-for="ky"]:focus-visible) .cea-states-map__tooltip[data-cea-tip="ky"],
+.cea-states-map:has(a[data-cea-tip-for="la"]:hover) .cea-states-map__tooltip[data-cea-tip="la"],
+.cea-states-map:has(a[data-cea-tip-for="la"]:focus-visible) .cea-states-map__tooltip[data-cea-tip="la"],
+.cea-states-map:has(a[data-cea-tip-for="me"]:hover) .cea-states-map__tooltip[data-cea-tip="me"],
+.cea-states-map:has(a[data-cea-tip-for="me"]:focus-visible) .cea-states-map__tooltip[data-cea-tip="me"],
+.cea-states-map:has(a[data-cea-tip-for="md"]:hover) .cea-states-map__tooltip[data-cea-tip="md"],
+.cea-states-map:has(a[data-cea-tip-for="md"]:focus-visible) .cea-states-map__tooltip[data-cea-tip="md"],
+.cea-states-map:has(a[data-cea-tip-for="ma"]:hover) .cea-states-map__tooltip[data-cea-tip="ma"],
+.cea-states-map:has(a[data-cea-tip-for="ma"]:focus-visible) .cea-states-map__tooltip[data-cea-tip="ma"],
+.cea-states-map:has(a[data-cea-tip-for="mi"]:hover) .cea-states-map__tooltip[data-cea-tip="mi"],
+.cea-states-map:has(a[data-cea-tip-for="mi"]:focus-visible) .cea-states-map__tooltip[data-cea-tip="mi"],
+.cea-states-map:has(a[data-cea-tip-for="mn"]:hover) .cea-states-map__tooltip[data-cea-tip="mn"],
+.cea-states-map:has(a[data-cea-tip-for="mn"]:focus-visible) .cea-states-map__tooltip[data-cea-tip="mn"],
+.cea-states-map:has(a[data-cea-tip-for="ms"]:hover) .cea-states-map__tooltip[data-cea-tip="ms"],
+.cea-states-map:has(a[data-cea-tip-for="ms"]:focus-visible) .cea-states-map__tooltip[data-cea-tip="ms"],
+.cea-states-map:has(a[data-cea-tip-for="mo"]:hover) .cea-states-map__tooltip[data-cea-tip="mo"],
+.cea-states-map:has(a[data-cea-tip-for="mo"]:focus-visible) .cea-states-map__tooltip[data-cea-tip="mo"],
+.cea-states-map:has(a[data-cea-tip-for="mt"]:hover) .cea-states-map__tooltip[data-cea-tip="mt"],
+.cea-states-map:has(a[data-cea-tip-for="mt"]:focus-visible) .cea-states-map__tooltip[data-cea-tip="mt"],
+.cea-states-map:has(a[data-cea-tip-for="ne"]:hover) .cea-states-map__tooltip[data-cea-tip="ne"],
+.cea-states-map:has(a[data-cea-tip-for="ne"]:focus-visible) .cea-states-map__tooltip[data-cea-tip="ne"],
+.cea-states-map:has(a[data-cea-tip-for="nv"]:hover) .cea-states-map__tooltip[data-cea-tip="nv"],
+.cea-states-map:has(a[data-cea-tip-for="nv"]:focus-visible) .cea-states-map__tooltip[data-cea-tip="nv"],
+.cea-states-map:has(a[data-cea-tip-for="nh"]:hover) .cea-states-map__tooltip[data-cea-tip="nh"],
+.cea-states-map:has(a[data-cea-tip-for="nh"]:focus-visible) .cea-states-map__tooltip[data-cea-tip="nh"],
+.cea-states-map:has(a[data-cea-tip-for="nj"]:hover) .cea-states-map__tooltip[data-cea-tip="nj"],
+.cea-states-map:has(a[data-cea-tip-for="nj"]:focus-visible) .cea-states-map__tooltip[data-cea-tip="nj"],
+.cea-states-map:has(a[data-cea-tip-for="nm"]:hover) .cea-states-map__tooltip[data-cea-tip="nm"],
+.cea-states-map:has(a[data-cea-tip-for="nm"]:focus-visible) .cea-states-map__tooltip[data-cea-tip="nm"],
+.cea-states-map:has(a[data-cea-tip-for="ny"]:hover) .cea-states-map__tooltip[data-cea-tip="ny"],
+.cea-states-map:has(a[data-cea-tip-for="ny"]:focus-visible) .cea-states-map__tooltip[data-cea-tip="ny"],
+.cea-states-map:has(a[data-cea-tip-for="nc"]:hover) .cea-states-map__tooltip[data-cea-tip="nc"],
+.cea-states-map:has(a[data-cea-tip-for="nc"]:focus-visible) .cea-states-map__tooltip[data-cea-tip="nc"],
+.cea-states-map:has(a[data-cea-tip-for="nd"]:hover) .cea-states-map__tooltip[data-cea-tip="nd"],
+.cea-states-map:has(a[data-cea-tip-for="nd"]:focus-visible) .cea-states-map__tooltip[data-cea-tip="nd"],
+.cea-states-map:has(a[data-cea-tip-for="oh"]:hover) .cea-states-map__tooltip[data-cea-tip="oh"],
+.cea-states-map:has(a[data-cea-tip-for="oh"]:focus-visible) .cea-states-map__tooltip[data-cea-tip="oh"],
+.cea-states-map:has(a[data-cea-tip-for="ok"]:hover) .cea-states-map__tooltip[data-cea-tip="ok"],
+.cea-states-map:has(a[data-cea-tip-for="ok"]:focus-visible) .cea-states-map__tooltip[data-cea-tip="ok"],
+.cea-states-map:has(a[data-cea-tip-for="or"]:hover) .cea-states-map__tooltip[data-cea-tip="or"],
+.cea-states-map:has(a[data-cea-tip-for="or"]:focus-visible) .cea-states-map__tooltip[data-cea-tip="or"],
+.cea-states-map:has(a[data-cea-tip-for="pa"]:hover) .cea-states-map__tooltip[data-cea-tip="pa"],
+.cea-states-map:has(a[data-cea-tip-for="pa"]:focus-visible) .cea-states-map__tooltip[data-cea-tip="pa"],
+.cea-states-map:has(a[data-cea-tip-for="ri"]:hover) .cea-states-map__tooltip[data-cea-tip="ri"],
+.cea-states-map:has(a[data-cea-tip-for="ri"]:focus-visible) .cea-states-map__tooltip[data-cea-tip="ri"],
+.cea-states-map:has(a[data-cea-tip-for="sc"]:hover) .cea-states-map__tooltip[data-cea-tip="sc"],
+.cea-states-map:has(a[data-cea-tip-for="sc"]:focus-visible) .cea-states-map__tooltip[data-cea-tip="sc"],
+.cea-states-map:has(a[data-cea-tip-for="sd"]:hover) .cea-states-map__tooltip[data-cea-tip="sd"],
+.cea-states-map:has(a[data-cea-tip-for="sd"]:focus-visible) .cea-states-map__tooltip[data-cea-tip="sd"],
+.cea-states-map:has(a[data-cea-tip-for="tn"]:hover) .cea-states-map__tooltip[data-cea-tip="tn"],
+.cea-states-map:has(a[data-cea-tip-for="tn"]:focus-visible) .cea-states-map__tooltip[data-cea-tip="tn"],
+.cea-states-map:has(a[data-cea-tip-for="tx"]:hover) .cea-states-map__tooltip[data-cea-tip="tx"],
+.cea-states-map:has(a[data-cea-tip-for="tx"]:focus-visible) .cea-states-map__tooltip[data-cea-tip="tx"],
+.cea-states-map:has(a[data-cea-tip-for="ut"]:hover) .cea-states-map__tooltip[data-cea-tip="ut"],
+.cea-states-map:has(a[data-cea-tip-for="ut"]:focus-visible) .cea-states-map__tooltip[data-cea-tip="ut"],
+.cea-states-map:has(a[data-cea-tip-for="vt"]:hover) .cea-states-map__tooltip[data-cea-tip="vt"],
+.cea-states-map:has(a[data-cea-tip-for="vt"]:focus-visible) .cea-states-map__tooltip[data-cea-tip="vt"],
+.cea-states-map:has(a[data-cea-tip-for="va"]:hover) .cea-states-map__tooltip[data-cea-tip="va"],
+.cea-states-map:has(a[data-cea-tip-for="va"]:focus-visible) .cea-states-map__tooltip[data-cea-tip="va"],
+.cea-states-map:has(a[data-cea-tip-for="wa"]:hover) .cea-states-map__tooltip[data-cea-tip="wa"],
+.cea-states-map:has(a[data-cea-tip-for="wa"]:focus-visible) .cea-states-map__tooltip[data-cea-tip="wa"],
+.cea-states-map:has(a[data-cea-tip-for="wv"]:hover) .cea-states-map__tooltip[data-cea-tip="wv"],
+.cea-states-map:has(a[data-cea-tip-for="wv"]:focus-visible) .cea-states-map__tooltip[data-cea-tip="wv"],
+.cea-states-map:has(a[data-cea-tip-for="wi"]:hover) .cea-states-map__tooltip[data-cea-tip="wi"],
+.cea-states-map:has(a[data-cea-tip-for="wi"]:focus-visible) .cea-states-map__tooltip[data-cea-tip="wi"],
+.cea-states-map:has(a[data-cea-tip-for="wy"]:hover) .cea-states-map__tooltip[data-cea-tip="wy"],
+.cea-states-map:has(a[data-cea-tip-for="wy"]:focus-visible) .cea-states-map__tooltip[data-cea-tip="wy"] {
+	opacity: 1;
+}

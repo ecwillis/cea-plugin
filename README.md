@@ -191,9 +191,9 @@ The automated tests below cover registration, capability boundaries, and rendere
 
 ### US States Map block
 
-Add links for any state under **CEA > State Links** (`manage_options`) — pick a state, enter its page's URL, and an optional label. Then insert **US States Map** from the Gutenberg inserter or Elementor's **CEA Plugin** category. Every configured state renders as a real, crawlable `<a href>` in the block's highlight color; every other state renders in the base color with no link. Highlight, base, and border colors are all adjustable per block/widget placement; which states have links is global, set once on the State Links screen and shared by every map on the site.
+Add links for any state under **CEA > State Links** (`manage_options`) — pick a state, enter its page's URL, and an optional label. Then insert **US States Map** from the Gutenberg inserter or Elementor's **CEA Plugin** category. Every configured state renders as a real, crawlable `<a href>` in the block's highlight color and shows a styled hover/focus tooltip with its plain state name (never the custom label); every other state renders in the base color with no link and no tooltip. Highlight, base, and border colors are all adjustable per block/widget placement; which states have links is global, set once on the State Links screen and shared by every map on the site.
 
-No JavaScript ships with this block — click-through, hover, and keyboard access are native browser behavior on real anchor elements, which is what "static, minimal JS" concretely means here: a search engine or a JS-disabled visitor sees the same links a JS-enabled visitor does. See [docs/STATES-MAP-PLAN.md](docs/STATES-MAP-PLAN.md) for the design, including the exact public-domain SVG source used and why Washington DC is excluded from the map.
+No JavaScript ships with this block — click-through, hover, keyboard access, and the hover tooltip are all native browser/CSS behavior on real anchor elements, which is what "static, minimal JS" concretely means here: a search engine or a JS-disabled visitor sees the same links a JS-enabled visitor does. See [docs/STATES-MAP-PLAN.md](docs/STATES-MAP-PLAN.md) for the design, including the exact public-domain SVG source used, why Washington DC is excluded from the map, and how each state's tooltip position was computed and verified.
 
 ## Verification
 
@@ -249,6 +249,10 @@ wp eval-file wp-content/plugins/cea-plugin/tests/states-map-integration.php --pa
 ```
 
 ## Changelog
+
+### 0.8.2
+
+- Added a visible hover tooltip to the **US States Map** block/widget: every linked state shows a styled label with its plain state name on hover/focus, distinct from the map's existing (but easy-to-miss) native browser tooltip. Unlinked states never show one. Pure CSS (`:has()`), no JavaScript.
 
 ### 0.8.0
 
