@@ -74,6 +74,57 @@
     choices.hidden = type.value !== 'select' && type.value !== 'radio';
   }
 
+  function updateReplyToFields() {
+    var fields = [];
+
+    document.querySelectorAll('[data-cea-row="field"]').forEach(function(row) {
+      var type = row.querySelector('[data-cea-field-type]');
+      var key = row.querySelector('[data-cea-field-key]');
+      var label = row.querySelector('[data-cea-label]');
+      var display = row.querySelector('[data-cea-field-key-display]');
+
+      if (!type || type.value !== 'email' || !key || !label || !label.value.trim()) {
+        return;
+      }
+
+      if (!key.value) {
+        key.value = 'field_' + nextIndex();
+
+        if (display) {
+          display.textContent = key.value;
+        }
+      }
+
+      fields.push({ key: key.value, label: label.value.trim() });
+    });
+
+    document.querySelectorAll('[data-cea-reply-to-field]').forEach(function(select) {
+      var selected = select.value;
+      var matched = selected === '';
+
+      while (select.options.length > 1) {
+        select.remove(1);
+      }
+
+      fields.forEach(function(field) {
+        var option = document.createElement('option');
+        option.value = field.key;
+        option.textContent = field.label + ' (' + field.key + ')';
+        select.appendChild(option);
+        matched = matched || selected === field.key;
+      });
+
+      if (!matched) {
+        var missing = document.createElement('option');
+        missing.value = selected;
+        missing.textContent = (window.ceaFormsAdmin ? window.ceaFormsAdmin.unavailableField : 'Unavailable field') + ' (' + selected + ')';
+        select.appendChild(missing);
+      }
+
+      select.value = selected;
+    });
+  }
+
   $(document).on('click', '[data-cea-add="field"]', function() {
     var list = document.getElementById('cea-form-fields-list');
     var html = makeRow('tmpl-cea-form-field');
@@ -82,6 +133,7 @@
       list.insertAdjacentHTML('beforeend', html);
       updateChoiceVisibility(list.lastElementChild);
       updateMoveButtons(list);
+      updateReplyToFields();
     }
   });
 
@@ -93,6 +145,7 @@
     if (list && html) {
       list.insertAdjacentHTML('beforeend', html);
       updateMoveButtons(list);
+      updateReplyToFields();
     }
   });
 
@@ -103,6 +156,7 @@
     if (window.confirm(message)) {
       $(this).closest('.cea-form-builder-row').remove();
       updateMoveButtons(list);
+      updateReplyToFields();
     }
   });
 
@@ -136,6 +190,7 @@
 
   $(document).on('change', '[data-cea-field-type]', function() {
     updateChoiceVisibility(this.closest('[data-cea-row="field"]'));
+    updateReplyToFields();
   });
 
   $(document).on('input', '[data-cea-label]', function() {
@@ -146,6 +201,8 @@
     if (title) {
       title.textContent = this.value.trim() || fallback;
     }
+
+    updateReplyToFields();
   });
 
   $(document).on('click', '[data-cea-shortcode]', function() {
@@ -162,5 +219,7 @@
     document.querySelectorAll('[data-cea-row="field"]').forEach(function(row) {
       updateChoiceVisibility(row);
     });
+
+    updateReplyToFields();
   });
 })(jQuery);

@@ -34,7 +34,7 @@ The form builder displays the exact shortcode for each form. Forms are intention
 
 ### Field keys and templates
 
-Every field receives a stable key when it is first saved. Labels can change without changing that key.
+Every saved field has a stable key. Labels can change without changing that key.
 
 Email templates support:
 
@@ -55,6 +55,8 @@ Multiple actions can be added to a form. Enabled actions execute independently a
 #### Email notification
 
 Email notifications use WordPress's `wp_mail()` function. When CEA SMTP is enabled, form notifications use the same configured SMTP transport and fail-closed behavior as other WordPress email.
+
+To reply directly to a submitter, choose their Email field in the notification's optional **Reply-To field** selector. Email fields added in the builder are available immediately. The submitted address is validated and added as a `Reply-To` header. A blank optional Email field sends the notification without that header. Leave the selector set to **None** to keep the default behavior.
 
 #### Webhook
 

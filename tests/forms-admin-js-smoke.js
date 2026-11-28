@@ -8,6 +8,8 @@ const vm = require('node:vm');
 const handlers = {};
 const announcements = [];
 let sortableOptions;
+let fieldRows = [];
+const replyToSelects = [];
 
 function makeButton(direction) {
   return {
@@ -85,8 +87,20 @@ const documentMock = {
   getElementById() {
     return null;
   },
-  querySelectorAll() {
+  querySelectorAll(selector) {
+    if (selector === '[data-cea-row="field"]') {
+      return fieldRows;
+    }
+
+    if (selector === '[data-cea-reply-to-field]') {
+      return replyToSelects;
+    }
+
     return [];
+  },
+  createElement(tag) {
+    assert.strictEqual(tag, 'option');
+    return { value: '', textContent: '' };
   }
 };
 
@@ -133,7 +147,8 @@ const context = {
       movedDown: 'Item moved down.',
       movedUp: 'Item moved up.',
       removeConfirm: 'Remove this item?',
-      untitled: 'Untitled field'
+      untitled: 'Untitled field',
+      unavailableField: 'Unavailable field'
     },
     wp: {
       a11y: {
@@ -164,5 +179,77 @@ handlers['[data-cea-move]'].call(second.down);
 
 assert.deepStrictEqual(list.children.map((row) => row.name), ['first', 'second'], 'Move down must reorder rows.');
 assert.strictEqual(announcements.pop(), 'Item moved down.', 'Move down must be announced.');
+
+function makeField(type, key, label) {
+  const controls = {
+    '[data-cea-field-type]': { value: type },
+    '[data-cea-field-key]': { value: key },
+    '[data-cea-label]': { value: label },
+    '[data-cea-field-key-display]': { textContent: key },
+    '[data-cea-row-title]': { textContent: label },
+    '[data-cea-choices]': { hidden: true }
+  };
+  const row = {
+    querySelector(selector) {
+      return controls[selector] || null;
+    }
+  };
+
+  Object.values(controls).forEach((control) => {
+    control.closest = () => row;
+  });
+
+  return row;
+}
+
+const emailField = makeField('email', 'contact_email', 'Email');
+const newEmailField = makeField('email', '', 'Alternate email');
+const textField = makeField('text', 'name', 'Name');
+fieldRows = [emailField, newEmailField, textField];
+const replyToSelect = {
+  value: 'contact_email',
+  options: [{ value: '', textContent: 'None' }],
+  remove(index) {
+    this.options.splice(index, 1);
+  },
+  appendChild(option) {
+    this.options.push(option);
+  }
+};
+replyToSelects.push(replyToSelect);
+
+handlers['[data-cea-field-type]'].call(emailField.querySelector('[data-cea-field-type]'));
+
+assert.strictEqual(replyToSelect.options.length, 3, 'Reply-To must offer None and only Email fields.');
+assert.strictEqual(replyToSelect.value, 'contact_email', 'Refreshing the selector must preserve its selection.');
+const newKey = newEmailField.querySelector('[data-cea-field-key]').value;
+assert.match(newKey, /^field_\d+$/, 'Unsaved Email fields must receive a stable key for selection.');
+assert.strictEqual(newEmailField.querySelector('[data-cea-field-key-display]').textContent, newKey, 'The generated key must be displayed.');
+assert.strictEqual(replyToSelect.options[2].value, newKey, 'New Email fields must be immediately available.');
+
+const emailLabel = emailField.querySelector('[data-cea-label]');
+emailLabel.value = 'Your email';
+handlers['[data-cea-label]'].call(emailLabel);
+assert.strictEqual(replyToSelect.options[1].textContent, 'Your email (contact_email)', 'Changing a label must update the selector.');
+assert.strictEqual(newEmailField.querySelector('[data-cea-field-key]').value, newKey, 'Refreshing must keep generated keys stable.');
+
+const emailType = emailField.querySelector('[data-cea-field-type]');
+emailType.value = 'text';
+handlers['[data-cea-field-type]'].call(emailType);
+assert.strictEqual(replyToSelect.value, 'contact_email', 'Changing a mapped field type must not silently remove the mapping.');
+assert.strictEqual(replyToSelect.options[2].textContent, 'Unavailable field (contact_email)', 'A mapping to a non-Email field must be marked unavailable.');
+
+emailType.value = 'email';
+handlers['[data-cea-field-type]'].call(emailType);
+assert.strictEqual(replyToSelect.options[1].textContent, 'Your email (contact_email)', 'Restoring an Email field must restore its option.');
+
+fieldRows = [newEmailField, textField];
+handlers['[data-cea-label]'].call(newEmailField.querySelector('[data-cea-label]'));
+assert.strictEqual(replyToSelect.options[2].textContent, 'Unavailable field (contact_email)', 'Deleted mapped fields must remain visible as unavailable.');
+
+replyToSelect.value = '';
+handlers['[data-cea-label]'].call(newEmailField.querySelector('[data-cea-label]'));
+assert.strictEqual(replyToSelect.value, '', 'An unconfigured Reply-To must remain unconfigured.');
+assert.strictEqual(replyToSelect.options.length, 2, 'Clearing an unavailable mapping must remove its stale option.');
 
 process.stdout.write('CEA form-builder JavaScript smoke tests passed.\n');

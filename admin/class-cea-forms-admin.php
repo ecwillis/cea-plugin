@@ -217,8 +217,8 @@ final class CEA_Forms_Admin {
 				</p>
 				<p class="cea-form-field-key">
 					<strong><?php echo esc_html__( 'Field key', 'cea-plugin' ); ?></strong><br>
-					<code><?php echo esc_html( '' !== $field_key ? $field_key : __( 'Generated when saved', 'cea-plugin' ) ); ?></code>
-					<input type="hidden" name="<?php echo esc_attr( $name ); ?>[key]" value="<?php echo esc_attr( $field_key ); ?>">
+					<code data-cea-field-key-display><?php echo esc_html( '' !== $field_key ? $field_key : __( 'Generated when saved', 'cea-plugin' ) ); ?></code>
+					<input type="hidden" name="<?php echo esc_attr( $name ); ?>[key]" value="<?php echo esc_attr( $field_key ); ?>" data-cea-field-key>
 				</p>
 				<p class="cea-form-builder-grid__full" data-cea-choices <?php echo $has_choices ? '' : 'hidden'; ?>>
 					<label>
@@ -453,10 +453,11 @@ final class CEA_Forms_Admin {
 			'cea-forms-admin',
 			'ceaFormsAdmin',
 			array(
-				'removeConfirm' => __( 'Remove this item?', 'cea-plugin' ),
-				'untitled'      => __( 'Untitled field', 'cea-plugin' ),
-				'movedUp'       => __( 'Item moved up.', 'cea-plugin' ),
-				'movedDown'     => __( 'Item moved down.', 'cea-plugin' ),
+				'removeConfirm'    => __( 'Remove this item?', 'cea-plugin' ),
+				'untitled'         => __( 'Untitled field', 'cea-plugin' ),
+				'unavailableField' => __( 'Unavailable field', 'cea-plugin' ),
+				'movedUp'          => __( 'Item moved up.', 'cea-plugin' ),
+				'movedDown'        => __( 'Item moved down.', 'cea-plugin' ),
 			)
 		);
 

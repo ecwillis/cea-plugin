@@ -112,6 +112,91 @@ cea_smoke_assert(
 	'Default email settings are invalid.'
 );
 
+$email_settings = CEA_Form_Email_Action::sanitize_settings(
+	array(
+		'to'             => 'admin@example.com',
+		'reply_to_field' => strtoupper( $fields[0]['key'] ),
+		'subject'        => 'Submission from {{field.' . $fields[0]['key'] . '}}',
+		'message'        => '{{all_fields}}',
+	)
+);
+cea_smoke_assert( $fields[0]['key'] === $email_settings['reply_to_field'], 'Reply-To field key was not sanitized.' );
+cea_smoke_assert( true === CEA_Form_Email_Action::validate_settings( $email_settings, array( 'fields' => $fields ) ), 'A valid Reply-To email mapping was rejected.' );
+cea_smoke_assert( is_wp_error( CEA_Form_Email_Action::validate_settings( $email_settings, array( 'fields' => array() ) ) ), 'A missing Reply-To field was accepted.' );
+
+$wrong_email_mapping                  = $email_settings;
+$wrong_email_mapping['reply_to_field'] = $fields[1]['key'];
+cea_smoke_assert( is_wp_error( CEA_Form_Email_Action::validate_settings( $wrong_email_mapping, array( 'fields' => $fields ) ) ), 'A non-Email Reply-To field was accepted.' );
+
+$email_actions = CEA_Form_Schema::sanitize_actions(
+	array(
+		array(
+			'type'     => 'email',
+			'enabled'  => true,
+			'settings' => $email_settings,
+		),
+	)
+);
+cea_smoke_assert( $fields[0]['key'] === $email_actions[0]['settings']['reply_to_field'], 'Saving form actions discarded the Reply-To mapping.' );
+
+ob_start();
+CEA_Form_Email_Action::render_settings( 'email_settings', $email_settings, array( 'fields' => $fields ) );
+$email_settings_html = ob_get_clean();
+cea_smoke_assert( false !== strpos( $email_settings_html, '[reply_to_field]' ), 'Email settings did not render the Reply-To selector.' );
+cea_smoke_assert( false !== strpos( $email_settings_html, 'value="' . esc_attr( $fields[0]['key'] ) . '" selected=' ), 'The selected Reply-To field was not rendered.' );
+cea_smoke_assert( false === strpos( $email_settings_html, 'value="' . esc_attr( $fields[1]['key'] ) . '"' ), 'Reply-To selector offered a non-Email field.' );
+
+$email_submission = array(
+	'form_title' => 'Contact',
+	'fields'     => array(
+		$fields[0]['key'] => array(
+			'label' => 'Email',
+			'type'  => 'email',
+			'value' => 'person@example.com',
+		),
+	),
+);
+$email_messages   = array();
+$capture_email    = static function ( $preempt, $atts ) use ( &$email_messages ) {
+	unset( $preempt );
+	$email_messages[] = $atts;
+	return true;
+};
+
+// Capture mail before the SMTP preflight; never send smoke-test messages.
+add_filter( 'pre_wp_mail', $capture_email, PHP_INT_MIN, 2 );
+
+try {
+	cea_smoke_assert( true === CEA_Form_Email_Action::execute( $email_submission, $email_settings ), 'Email with Reply-To failed.' );
+	cea_smoke_assert( array( 'Reply-To: person@example.com' ) === $email_messages[0]['headers'], 'The selected submitted email was not used as Reply-To.' );
+	cea_smoke_assert( array( 'admin@example.com' ) === $email_messages[0]['to'], 'Reply-To changed the notification recipients.' );
+	cea_smoke_assert( 'Submission from person@example.com' === $email_messages[0]['subject'], 'Reply-To broke subject tokens.' );
+	cea_smoke_assert( 'Email: person@example.com' === $email_messages[0]['message'], 'Reply-To broke message tokens.' );
+
+	$legacy_email_settings = $email_settings;
+	unset( $legacy_email_settings['reply_to_field'] );
+	cea_smoke_assert( true === CEA_Form_Email_Action::execute( $email_submission, $legacy_email_settings ), 'Existing email actions without Reply-To failed.' );
+	cea_smoke_assert( array() === $email_messages[1]['headers'], 'An unconfigured email action added Reply-To.' );
+
+	$email_submission['fields'][ $fields[0]['key'] ]['value'] = '';
+	cea_smoke_assert( true === CEA_Form_Email_Action::execute( $email_submission, $email_settings ), 'A blank optional Reply-To prevented delivery.' );
+	cea_smoke_assert( array() === $email_messages[2]['headers'], 'A blank optional Email field added a Reply-To header.' );
+
+	foreach ( array( 'not-an-email', "person@example.com\r\nBcc: victim@example.com", "person@example.com\n", array( 'person@example.com' ), 'person@example.com,other@example.com' ) as $invalid_reply_to ) {
+		$email_submission['fields'][ $fields[0]['key'] ]['value'] = $invalid_reply_to;
+		cea_smoke_assert( is_wp_error( CEA_Form_Email_Action::execute( $email_submission, $email_settings ) ), 'An invalid or unsafe Reply-To address was accepted.' );
+	}
+
+	$email_submission['fields'][ $fields[0]['key'] ]['value'] = 'person@example.com';
+	$email_submission['fields'][ $fields[0]['key'] ]['type']  = 'text';
+	cea_smoke_assert( is_wp_error( CEA_Form_Email_Action::execute( $email_submission, $email_settings ) ), 'A non-Email submission field was used for Reply-To.' );
+	$email_submission['fields'] = array();
+	cea_smoke_assert( is_wp_error( CEA_Form_Email_Action::execute( $email_submission, $email_settings ) ), 'A missing submission field was used for Reply-To.' );
+	cea_smoke_assert( 3 === count( $email_messages ), 'An invalid Reply-To submission sent an email.' );
+} finally {
+	remove_filter( 'pre_wp_mail', $capture_email, PHP_INT_MIN );
+}
+
 cea_smoke_assert(
 	'us21' === CEA_Mailchimp_Settings::derive_server_prefix( 'example-key-us21' ),
 	'Mailchimp server-prefix derivation failed.'
